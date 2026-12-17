@@ -30,14 +30,15 @@
 
     .hud {
       position: fixed;
-      bottom: 24px;
-      right: 40px;
+      bottom: 20px;
+      right: 24px;
       z-index: 2;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 14px;
-      font-size: 14px;
-      color: rgba(165, 195, 230, 0.85);
+      gap: 10px;
+      font-size: 13px;
+      color: rgba(165, 195, 230, 0.88);
     }
 
     .hud button {
@@ -72,7 +73,7 @@
     <span>Nhấn <b>SPACE</b> chuyển lời · <b>↑ / ↓</b> lùi/tiến</span>
     <button id="prevBtn" title="Câu trước">↑</button>
     <button id="nextBtn" title="Câu tiếp">↓</button>
-    <button id="autoBtn">Tự động: Tắt</button>
+    <button id="autoBtn">Tự động: Bật</button>
   </div>
 
   <script>
@@ -92,7 +93,7 @@
       initWing();
     });
 
-    // Lời bài hát id 3107 (có thể sửa/thêm trực tiếp tại đây)
+    // Lời bài hát id 3107
     const LYRICS = [
       "Ba giờ sáng, anh vẫn chưa thể ngủ",
       "Nhìn lên trần nhà nhớ về em",
@@ -110,9 +111,9 @@
 
     let currentIdx = 0;
     let scrollY = height / 2;
-    let autoPlay = false;
+    let autoPlay = true;
     let autoTimer = 0;
-    const AUTO_INTERVAL = 3.8; // giây cho mỗi dòng khi bật tự động
+    const AUTO_INTERVAL = 3.8;
 
     function updateCounter() {
       counterEl.textContent = `Dòng ${currentIdx + 1}/${LYRICS.length}`;
@@ -161,7 +162,6 @@
       phase: Math.random() * Math.PI * 2,
     }));
 
-    // Gaussian ngẫu nhiên nhẹ cho hình cánh
     function gauss(mean = 0, std = 1) {
       let u = 0, v = 0;
       while (u === 0) u = Math.random();
@@ -169,26 +169,38 @@
       return mean + std * Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
     }
 
-    // 450 hạt tạo chiếc cánh phát sáng bên trái
+    // Các hạt tạo hình cánh bên trái
     let wingDots = [];
     let wingCx = 0;
     let wingCy = 0;
+    let wingScale = 1;
 
     function initWing() {
-      wingCx = Math.max(220, width * 0.27);
-      wingCy = height * 0.5;
-      const scale = Math.min(width / 1280, height / 720, 1.15);
+      wingScale = Math.min(width / 1280, height / 720, 1.15);
+      // Đặt cụm cánh gọn gàng bên trái để không đè lên lời nhạc trên màn hình dọc lẫn ngang
+      wingCx = Math.max(95, Math.min(width * 0.22, 340));
+      wingCy = height * 0.52;
 
-      wingDots = Array.from({ length: 450 }, () => {
+      const localSpreadScale = width < 640 ? 0.58 : 1.0;
+
+      wingDots = Array.from({ length: 480 }, () => {
         const u = Math.random();
         const angle = -0.9 + u * 1.55;
-        const spread = Math.pow(Math.sin(u * Math.PI), 0.7) * 220 * scale + gauss(0, 14 * scale);
-        const bx = wingCx - Math.cos(angle) * spread * 0.78 + gauss(0, 10 * scale);
-        const by = wingCy - Math.sin(angle) * spread * 0.88 + u * 70 * scale + gauss(0, 10 * scale);
+        const spread =
+          (Math.pow(Math.sin(u * Math.PI), 0.7) * 220 * wingScale + gauss(0, 14 * wingScale)) *
+          localSpreadScale;
+        const bx = wingCx - Math.cos(angle) * spread * 0.78 + gauss(0, 9 * wingScale * localSpreadScale);
+        const by =
+          wingCy -
+          Math.sin(angle) * spread * 0.88 +
+          u * 68 * wingScale * localSpreadScale +
+          gauss(0, 9 * wingScale * localSpreadScale);
+
         return {
           bx,
           by,
-          size: (1.6 + Math.random() * 2.6) * scale,
+          u,
+          size: (1.5 + Math.random() * 2.5) * wingScale * (width < 640 ? 0.8 : 1),
           phase: Math.random() * Math.PI * 2,
           speed: 1.5 + Math.random() * 2.1,
         };
@@ -217,58 +229,78 @@
     }
 
     function drawWing(elapsed) {
-      // Vầng sáng xanh tỏa nhẹ phía sau
-      const grad = ctx.createRadialGradient(wingCx - 25, wingCy, 10, wingCx - 25, wingCy, 240);
-      grad.addColorStop(0, "rgba(65, 165, 255, 0.28)");
-      grad.addColorStop(0.5, "rgba(35, 130, 255, 0.12)");
+      // Chuyển động lên xuống nhịp nhàng của cả chiếc cánh giống trên video
+      const bobOffset = Math.sin(elapsed * 2.2) * (width < 640 ? 18 : 26);
+      const currentCy = wingCy + bobOffset;
+      const auraRadius = (width < 640 ? 130 : 230) * wingScale;
+
+      // Vầng sáng xanh tỏa nhẹ đi theo cánh
+      const grad = ctx.createRadialGradient(
+        wingCx - 15,
+        currentCy,
+        8,
+        wingCx - 15,
+        currentCy,
+        auraRadius
+      );
+      grad.addColorStop(0, "rgba(65, 165, 255, 0.30)");
+      grad.addColorStop(0.5, "rgba(35, 130, 255, 0.13)");
       grad.addColorStop(1, "rgba(10, 30, 80, 0)");
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(wingCx - 25, wingCy, 240, 0, Math.PI * 2);
+      ctx.arc(wingCx - 15, currentCy, auraRadius, 0, Math.PI * 2);
       ctx.fill();
 
-      // Hạt tạo cánh (cộng sáng additive)
+      // Hạt tạo cánh (vỗ/lượn sóng nhẹ kết hợp chuyển động lên xuống)
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       for (const d of wingDots) {
         const wave = Math.sin(elapsed * d.speed + d.phase);
-        const x = d.bx + wave * 3.5;
-        const y = d.by + Math.cos(elapsed * d.speed + d.phase) * 3.5;
-        const alpha = Math.max(0.22, Math.min(1, 0.68 + 0.32 * wave));
-        ctx.fillStyle = wave > 0.15
-          ? `rgba(165, 225, 255, ${alpha.toFixed(3)})`
-          : `rgba(65, 165, 255, ${alpha.toFixed(3)})`;
+        // Độ vỗ cánh tăng nhẹ về phía đầu cánh (u nhỏ)
+        const flapLift = Math.sin(elapsed * 2.2 - (1 - d.u) * 0.9) * (width < 640 ? 6 : 10);
+        const x = d.bx + wave * 3.0;
+        const y = d.by + bobOffset + flapLift + Math.cos(elapsed * d.speed + d.phase) * 2.8;
+        const alpha = Math.max(0.24, Math.min(1, 0.7 + 0.3 * wave));
+
+        ctx.fillStyle =
+          wave > 0.15
+            ? `rgba(170, 228, 255, ${alpha.toFixed(3)})`
+            : `rgba(65, 165, 255, ${alpha.toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(x, y, d.size, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
 
-      // Nhãn 3107 ở trung tâm
+      // Chữ 3107 di chuyển cùng nhịp lên xuống của cánh
       ctx.save();
-      ctx.font = "bold 48px 'Segoe UI', Arial, sans-serif";
+      const fontSize = Math.max(24, Math.round((width < 640 ? 28 : 46) * wingScale));
+      ctx.font = `bold ${fontSize}px 'Segoe UI', Arial, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.shadowColor = "rgba(80, 185, 255, 0.85)";
+      ctx.shadowColor = "rgba(80, 185, 255, 0.9)";
       ctx.shadowBlur = 18;
-      ctx.fillStyle = "#e4f4ff";
-      ctx.fillText("3107", wingCx - 15, wingCy + 14);
+      ctx.fillStyle = "#eaf6ff";
+      ctx.fillText("3107", wingCx - (width < 640 ? 4 : 12), currentCy + (width < 640 ? 6 : 12));
       ctx.restore();
     }
 
     function drawLyrics(dt, elapsed) {
-      const lyricX = width * 0.51;
-      const lineSpacing = 58;
+      const lyricX = width < 640 ? Math.max(165, width * 0.38) : width * 0.5;
+      const lineSpacing = width < 640 ? 46 : 58;
       const targetY = height / 2 - currentIdx * lineSpacing;
       scrollY += (targetY - scrollY) * Math.min(1, dt * 8.5);
 
       ctx.save();
       ctx.beginPath();
-      ctx.rect(lyricX - 20, 60, width - lyricX - 20, height - 130);
+      ctx.rect(lyricX - 16, 60, width - lyricX - 16, height - 130);
       ctx.clip();
 
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
+
+      const activeSize = width < 640 ? 20 : 32;
+      const normalSize = width < 640 ? 15 : 24;
 
       LYRICS.forEach((line, i) => {
         const y = scrollY + i * lineSpacing;
@@ -279,7 +311,7 @@
           ctx.save();
           ctx.translate(lyricX, y);
           ctx.scale(pulse, pulse);
-          ctx.font = "bold 32px 'Segoe UI', Arial, sans-serif";
+          ctx.font = `bold ${activeSize}px 'Segoe UI', Arial, sans-serif`;
           ctx.shadowColor = "rgba(75, 180, 255, 0.9)";
           ctx.shadowBlur = 16;
           ctx.fillStyle = "#ffffff";
@@ -288,7 +320,7 @@
         } else {
           const dist = Math.abs(i - currentIdx);
           const alpha = Math.max(0.14, 0.68 - dist * 0.16);
-          ctx.font = "24px 'Segoe UI', Arial, sans-serif";
+          ctx.font = `${normalSize}px 'Segoe UI', Arial, sans-serif`;
           ctx.fillStyle = `rgba(180, 205, 235, ${alpha.toFixed(3)})`;
           ctx.fillText(line, lyricX, y);
         }
