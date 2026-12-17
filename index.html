@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>id 3107 - Particle & Lyrics Visualizer</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #050810;
+      color: #e6f2ff;
+      font-family: "Segoe UI", Arial, sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      user-select: none;
+    }
+
+    canvas {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+
+    .hud {
+      position: fixed;
+      bottom: 24px;
+      right: 40px;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 14px;
+      color: rgba(165, 195, 230, 0.85);
+    }
+
+    .hud button {
+      background: rgba(55, 145, 255, 0.18);
+      border: 1px solid rgba(95, 185, 255, 0.45);
+      color: #d8eeff;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    .hud button:hover {
+      background: rgba(70, 165, 255, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .hud button.active {
+      background: rgba(65, 165, 255, 0.55);
+      border-color: #9ad4ff;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div class="hud">
+    <span id="counter">Dòng 1/12</span>
+    <span style="opacity:0.6">|</span>
+    <span>Nhấn <b>SPACE</b> chuyển lời · <b>↑ / ↓</b> lùi/tiến</span>
+    <button id="prevBtn" title="Câu trước">↑</button>
+    <button id="nextBtn" title="Câu tiếp">↓</button>
+    <button id="autoBtn">Tự động: Tắt</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("scene");
+    const ctx = canvas.getContext("2d");
+    const counterEl = document.getElementById("counter");
+    const autoBtn = document.getElementById("autoBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+
+    let width = (canvas.width = window.innerWidth);
+    let height = (canvas.height = window.innerHeight);
+
+    window.addEventListener("resize", () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      initWing();
+    });
+
+    // Lời bài hát id 3107 (có thể sửa/thêm trực tiếp tại đây)
+    const LYRICS = [
+      "Ba giờ sáng, anh vẫn chưa thể ngủ",
+      "Nhìn lên trần nhà nhớ về em",
+      "Những kỷ niệm ngày xưa nay đâu rồi",
+      "Chỉ còn lại đây nỗi nhớ không tên",
+      "Ba nghìn một trăm linh bảy ngày qua",
+      "Anh vẫn tự hỏi sao ta xa nhau",
+      "Dù cho thời gian có làm phai nhòa",
+      "Tình yêu năm ấy vẫn vẹn nguyên màu",
+      "Em đi xa mang theo cả bầu trời",
+      "Để lại đây những giấc mơ còn dang dở",
+      "3107... kỷ niệm không rời",
+      "Vẫn mong một ngày ta gặp lại nhau...",
+    ];
+
+    let currentIdx = 0;
+    let scrollY = height / 2;
+    let autoPlay = false;
+    let autoTimer = 0;
+    const AUTO_INTERVAL = 3.8; // giây cho mỗi dòng khi bật tự động
+
+    function updateCounter() {
+      counterEl.textContent = `Dòng ${currentIdx + 1}/${LYRICS.length}`;
+    }
+    updateCounter();
+
+    function nextLine() {
+      currentIdx = (currentIdx + 1) % LYRICS.length;
+      autoTimer = 0;
+      updateCounter();
+    }
+
+    function prevLine() {
+      currentIdx = (currentIdx - 1 + LYRICS.length) % LYRICS.length;
+      autoTimer = 0;
+      updateCounter();
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (["Space", "ArrowDown", "ArrowRight"].includes(e.code)) {
+        e.preventDefault();
+        nextLine();
+      } else if (["ArrowUp", "ArrowLeft"].includes(e.code)) {
+        e.preventDefault();
+        prevLine();
+      }
+    });
+
+    nextBtn.addEventListener("click", nextLine);
+    prevBtn.addEventListener("click", prevLine);
+    autoBtn.addEventListener("click", () => {
+      autoPlay = !autoPlay;
+      autoTimer = 0;
+      autoBtn.textContent = autoPlay ? "Tự động: Bật" : "Tự động: Tắt";
+      autoBtn.classList.toggle("active", autoPlay);
+    });
+
+    // 300 hạt nền lấp lánh
+    const NUM_BG = 300;
+    const bgParticles = Array.from({ length: NUM_BG }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: 0.9 + Math.random() * 1.8,
+      vx: -0.35 + Math.random() * 0.25,
+      vy: -0.12 + Math.random() * 0.24,
+      phase: Math.random() * Math.PI * 2,
+    }));
+
+    // Gaussian ngẫu nhiên nhẹ cho hình cánh
+    function gauss(mean = 0, std = 1) {
+      let u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      return mean + std * Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+
+    // 450 hạt tạo chiếc cánh phát sáng bên trái
+    let wingDots = [];
+    let wingCx = 0;
+    let wingCy = 0;
+
+    function initWing() {
+      wingCx = Math.max(220, width * 0.27);
+      wingCy = height * 0.5;
+      const scale = Math.min(width / 1280, height / 720, 1.15);
+
+      wingDots = Array.from({ length: 450 }, () => {
+        const u = Math.random();
+        const angle = -0.9 + u * 1.55;
+        const spread = Math.pow(Math.sin(u * Math.PI), 0.7) * 220 * scale + gauss(0, 14 * scale);
+        const bx = wingCx - Math.cos(angle) * spread * 0.78 + gauss(0, 10 * scale);
+        const by = wingCy - Math.sin(angle) * spread * 0.88 + u * 70 * scale + gauss(0, 10 * scale);
+        return {
+          bx,
+          by,
+          size: (1.6 + Math.random() * 2.6) * scale,
+          phase: Math.random() * Math.PI * 2,
+          speed: 1.5 + Math.random() * 2.1,
+        };
+      });
+    }
+    initWing();
+
+    function drawBackground(elapsed) {
+      ctx.fillStyle = "#050810";
+      ctx.fillRect(0, 0, width, height);
+
+      for (const p of bgParticles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.x < 0) p.x = width;
+        if (p.x > width) p.x = 0;
+        if (p.y < 0) p.y = height;
+        if (p.y > height) p.y = 0;
+
+        const twinkle = 0.4 + 0.6 * Math.sin(elapsed * 2.5 + p.phase);
+        ctx.fillStyle = `rgba(210, 232, 255, ${(0.82 * twinkle).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawWing(elapsed) {
+      // Vầng sáng xanh tỏa nhẹ phía sau
+      const grad = ctx.createRadialGradient(wingCx - 25, wingCy, 10, wingCx - 25, wingCy, 240);
+      grad.addColorStop(0, "rgba(65, 165, 255, 0.28)");
+      grad.addColorStop(0.5, "rgba(35, 130, 255, 0.12)");
+      grad.addColorStop(1, "rgba(10, 30, 80, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(wingCx - 25, wingCy, 240, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hạt tạo cánh (cộng sáng additive)
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (const d of wingDots) {
+        const wave = Math.sin(elapsed * d.speed + d.phase);
+        const x = d.bx + wave * 3.5;
+        const y = d.by + Math.cos(elapsed * d.speed + d.phase) * 3.5;
+        const alpha = Math.max(0.22, Math.min(1, 0.68 + 0.32 * wave));
+        ctx.fillStyle = wave > 0.15
+          ? `rgba(165, 225, 255, ${alpha.toFixed(3)})`
+          : `rgba(65, 165, 255, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(x, y, d.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Nhãn 3107 ở trung tâm
+      ctx.save();
+      ctx.font = "bold 48px 'Segoe UI', Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.shadowColor = "rgba(80, 185, 255, 0.85)";
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = "#e4f4ff";
+      ctx.fillText("3107", wingCx - 15, wingCy + 14);
+      ctx.restore();
+    }
+
+    function drawLyrics(dt, elapsed) {
+      const lyricX = width * 0.51;
+      const lineSpacing = 58;
+      const targetY = height / 2 - currentIdx * lineSpacing;
+      scrollY += (targetY - scrollY) * Math.min(1, dt * 8.5);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(lyricX - 20, 60, width - lyricX - 20, height - 130);
+      ctx.clip();
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+
+      LYRICS.forEach((line, i) => {
+        const y = scrollY + i * lineSpacing;
+        if (y < 20 || y > height - 20) return;
+
+        if (i === currentIdx) {
+          const pulse = 1 + 0.02 * Math.sin(elapsed * 4);
+          ctx.save();
+          ctx.translate(lyricX, y);
+          ctx.scale(pulse, pulse);
+          ctx.font = "bold 32px 'Segoe UI', Arial, sans-serif";
+          ctx.shadowColor = "rgba(75, 180, 255, 0.9)";
+          ctx.shadowBlur = 16;
+          ctx.fillStyle = "#ffffff";
+          ctx.fillText(line, 0, 0);
+          ctx.restore();
+        } else {
+          const dist = Math.abs(i - currentIdx);
+          const alpha = Math.max(0.14, 0.68 - dist * 0.16);
+          ctx.font = "24px 'Segoe UI', Arial, sans-serif";
+          ctx.fillStyle = `rgba(180, 205, 235, ${alpha.toFixed(3)})`;
+          ctx.fillText(line, lyricX, y);
+        }
+      });
+
+      ctx.restore();
+    }
+
+    let lastTime = performance.now();
+    let elapsed = 0;
+
+    function animate(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      elapsed += dt;
+
+      if (autoPlay) {
+        autoTimer += dt;
+        if (autoTimer >= AUTO_INTERVAL) {
+          nextLine();
+        }
+      }
+
+      drawBackground(elapsed);
+      drawWing(elapsed);
+      drawLyrics(dt, elapsed);
+
+      requestAnimationFrame(animate);
+    }
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
