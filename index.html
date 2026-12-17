@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>id 3107 - Angel Wing & Lyrics Visualizer</title>
+  <title>id 3107 - Samurai & Sakura Visualizer</title>
   <style>
     * {
       margin: 0;
@@ -12,8 +12,8 @@
     }
 
     body {
-      background: #03060d;
-      color: #e6f2ff;
+      background: #07050c;
+      color: #f8eef4;
       font-family: "Segoe UI", Arial, sans-serif;
       overflow: hidden;
       width: 100vw;
@@ -38,13 +38,13 @@
       align-items: center;
       gap: 10px;
       font-size: 13px;
-      color: rgba(165, 195, 230, 0.88);
+      color: rgba(245, 205, 220, 0.9);
     }
 
     .hud button {
-      background: rgba(55, 145, 255, 0.18);
-      border: 1px solid rgba(95, 185, 255, 0.45);
-      color: #d8eeff;
+      background: rgba(255, 115, 155, 0.16);
+      border: 1px solid rgba(255, 155, 185, 0.45);
+      color: #ffe6ee;
       padding: 7px 14px;
       border-radius: 999px;
       cursor: pointer;
@@ -53,13 +53,13 @@
     }
 
     .hud button:hover {
-      background: rgba(70, 165, 255, 0.35);
+      background: rgba(255, 125, 165, 0.35);
       transform: translateY(-1px);
     }
 
     .hud button.active {
-      background: rgba(65, 165, 255, 0.55);
-      border-color: #9ad4ff;
+      background: rgba(255, 95, 145, 0.55);
+      border-color: #ffc2d4;
       color: #ffffff;
     }
   </style>
@@ -150,195 +150,329 @@
       autoBtn.classList.toggle("active", autoPlay);
     });
 
-    // 300 hạt nền lấp lánh như bầu trời sao
-    const bgParticles = Array.from({ length: 300 }, () => ({
+    // Sao nền dịu nhẹ trên bầu trời đêm
+    const stars = Array.from({ length: 140 }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 0.7 + Math.random() * 1.9,
-      vx: -0.25 + Math.random() * 0.15,
-      vy: -0.1 + Math.random() * 0.2,
+      r: 0.6 + Math.random() * 1.4,
       phase: Math.random() * Math.PI * 2,
     }));
 
-    // Các hạt sáng bay tỏa quanh đôi cánh
-    const wingSparkles = Array.from({ length: 140 }, () => ({
-      ox: (Math.random() - 0.5) * 340,
-      oy: (Math.random() - 0.5) * 200,
-      r: 1 + Math.random() * 2.4,
-      speed: 0.8 + Math.random() * 1.8,
-      phase: Math.random() * Math.PI * 2,
-      driftX: (Math.random() - 0.5) * 12,
-      driftY: (Math.random() - 0.5) * 12,
-    }));
-
-    // Hàm vẽ một chiếc lông vũ thuôn nhọn phát sáng
-    function drawFeather(x, y, length, widthF, angle, fillStyle, glowBlur = 14) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(angle);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.bezierCurveTo(
-        length * 0.25, -widthF,
-        length * 0.78, -widthF * 0.65,
-        length, 0
-      );
-      ctx.bezierCurveTo(
-        length * 0.78, widthF * 0.65,
-        length * 0.25, widthF,
-        0, 0
-      );
-      ctx.closePath();
-      ctx.shadowColor = "#3aa8ff";
-      ctx.shadowBlur = glowBlur;
-      ctx.fillStyle = fillStyle;
-      ctx.fill();
-      ctx.restore();
+    // Cánh hoa anh đào rơi (Sakura)
+    const NUM_PETALS = 95;
+    function createPetal(randomY = false) {
+      return {
+        x: Math.random() * (width + 200) - 100,
+        y: randomY ? Math.random() * height : -20 - Math.random() * 120,
+        size: 6 + Math.random() * 9,
+        vy: 1.0 + Math.random() * 1.9,
+        vx: -0.6 - Math.random() * 1.1,
+        angle: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 0.045,
+        swayAmp: 0.6 + Math.random() * 1.6,
+        swayFreq: 1.2 + Math.random() * 1.8,
+        phase: Math.random() * Math.PI * 2,
+        hue: 338 + Math.random() * 18,
+        alpha: 0.58 + Math.random() * 0.38,
+      };
     }
-
-    // Vẽ đôi cánh thiên thần phát sáng giống trong video
-    function drawAngelWing(elapsed) {
-      const isMobile = width < 640;
-      const scale = Math.min(width / 1280, height / 720, 1.15) * (isMobile ? 0.65 : 1.0);
-      const cx = isMobile ? Math.max(105, width * 0.24) : width * 0.26;
-      const baseY = height * 0.52;
-      // Chuyển động lơ lửng lên xuống nhịp nhàng
-      const bobY = Math.sin(elapsed * 2.1) * (isMobile ? 16 : 24);
-      const flap = Math.sin(elapsed * 2.1 - 0.4) * 0.05;
-      const cy = baseY + bobY;
-
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.scale(scale, scale);
-
-      // 1. Vầng hào quang xanh dương lớn tỏa phía sau cánh
-      const aura = ctx.createRadialGradient(-10, -10, 20, -10, -10, 250);
-      aura.addColorStop(0, "rgba(180, 235, 255, 0.55)");
-      aura.addColorStop(0.32, "rgba(65, 165, 255, 0.35)");
-      aura.addColorStop(0.65, "rgba(25, 110, 240, 0.14)");
-      aura.addColorStop(1, "rgba(5, 20, 60, 0)");
-      ctx.fillStyle = aura;
-      ctx.beginPath();
-      ctx.arc(-10, -10, 250, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 2. Lớp lông vũ dài phía sau (màu xanh lam phát sáng)
-      ctx.save();
-      ctx.rotate(-0.18 + flap);
-
-      const outerFeathers = [
-        { x: -18, y: -32, len: 185, w: 28, ang: -0.58 },
-        { x: -10, y: -22, len: 198, w: 28, ang: -0.40 },
-        { x: 0,   y: -10, len: 190, w: 26, ang: -0.22 },
-        { x: 8,   y: 2,   len: 175, w: 24, ang: -0.04 },
-        { x: 10,  y: 14,  len: 155, w: 22, ang: 0.16 },
-        { x: 5,   y: 26,  len: 132, w: 20, ang: 0.36 },
-        { x: -6,  y: 36,  len: 108, w: 18, ang: 0.58 },
-        { x: -18, y: 42,  len: 86,  w: 16, ang: 0.80 },
-      ];
-
-      // Cánh phải lớn
-      for (const f of outerFeathers) {
-        drawFeather(f.x, f.y, f.len, f.w, f.ang, "rgba(75, 178, 255, 0.72)", 26);
-      }
-
-      // Nhánh cánh trái (tạo cảm giác đôi cánh xòe nhẹ)
-      ctx.save();
-      ctx.scale(-0.72, 0.78);
-      ctx.translate(22, -6);
-      for (let i = 0; i < 6; i++) {
-        const f = outerFeathers[i];
-        drawFeather(f.x, f.y, f.len * 0.9, f.w * 0.9, f.ang + 0.12, "rgba(70, 170, 255, 0.6)", 22);
-      }
-      ctx.restore();
-
-      // 3. Lớp lông vũ giữa (trắng xanh rực rỡ)
-      const midFeathers = [
-        { x: -14, y: -24, len: 152, w: 24, ang: -0.52 },
-        { x: -6,  y: -14, len: 164, w: 24, ang: -0.34 },
-        { x: 2,   y: -2,  len: 155, w: 22, ang: -0.14 },
-        { x: 6,   y: 10,  len: 136, w: 20, ang: 0.08 },
-        { x: 2,   y: 22,  len: 112, w: 18, ang: 0.30 },
-        { x: -10, y: 30,  len: 88,  w: 15, ang: 0.54 },
-      ];
-      for (const f of midFeathers) {
-        drawFeather(f.x, f.y, f.len, f.w, f.ang, "rgba(205, 240, 255, 0.92)", 18);
-      }
-
-      // 4. Lõi cánh trắng sáng nhất phía trên cùng
-      const coreFeathers = [
-        { x: -24, y: -20, len: 120, w: 25, ang: -0.46 },
-        { x: -12, y: -10, len: 126, w: 24, ang: -0.24 },
-        { x: -2,  y: 2,   len: 112, w: 22, ang: -0.02 },
-        { x: -6,  y: 12,  len: 92,  w: 20, ang: 0.22 },
-      ];
-      for (const f of coreFeathers) {
-        drawFeather(f.x, f.y, f.len, f.w, f.ang, "rgba(255, 255, 255, 0.96)", 20);
-      }
-
-      // Nhánh lõi bên trái
-      ctx.save();
-      ctx.scale(-0.62, 0.68);
-      ctx.translate(22, -6);
-      for (const f of coreFeathers) {
-        drawFeather(f.x, f.y, f.len * 0.85, f.w * 0.9, f.ang + 0.1, "rgba(240, 250, 255, 0.9)", 16);
-      }
-      ctx.restore();
-
-      ctx.restore();
-
-      // 5. Chữ cách điệu "3107" phát sáng xanh nhẹ nằm trên thân cánh
-      ctx.save();
-      ctx.font = "italic bold 46px 'Georgia', serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.shadowColor = "rgba(30, 130, 255, 0.95)";
-      ctx.shadowBlur = 14;
-      ctx.fillStyle = "rgba(235, 248, 255, 0.95)";
-      ctx.fillText("3107", 8, 8);
-      ctx.restore();
-
-      // 6. Các hạt sáng lấp lánh bay quanh đôi cánh
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      for (const s of wingSparkles) {
-        const wave = Math.sin(elapsed * s.speed + s.phase);
-        const alpha = Math.max(0, 0.25 + 0.75 * wave);
-        const x = s.ox + Math.cos(elapsed * 0.7 + s.phase) * s.driftX;
-        const y = s.oy + Math.sin(elapsed * 0.8 + s.phase) * s.driftY;
-        ctx.fillStyle = `rgba(180, 232, 255, ${(alpha * 0.85).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(x, y, s.r * (0.7 + 0.4 * wave), 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-
-      ctx.restore();
-    }
+    const petals = Array.from({ length: NUM_PETALS }, () => createPetal(true));
 
     function drawBackground(elapsed) {
-      ctx.fillStyle = "#03060d";
+      const bg = ctx.createLinearGradient(0, 0, 0, height);
+      bg.addColorStop(0, "#0b0714");
+      bg.addColorStop(0.55, "#140b1f");
+      bg.addColorStop(1, "#09060f");
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, width, height);
 
-      for (const p of bgParticles) {
-        p.x += p.vx;
-        p.y += p.vy;
-        if (p.x < 0) p.x = width;
-        if (p.x > width) p.x = 0;
-        if (p.y < 0) p.y = height;
-        if (p.y > height) p.y = 0;
-
-        const twinkle = 0.35 + 0.65 * Math.sin(elapsed * 2.4 + p.phase);
-        ctx.fillStyle = `rgba(215, 236, 255, ${(0.85 * twinkle).toFixed(3)})`;
+      for (const s of stars) {
+        const twinkle = 0.35 + 0.65 * Math.sin(elapsed * 2.0 + s.phase);
+        ctx.fillStyle = `rgba(255, 232, 240, ${(0.55 * twinkle).toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.arc(s.x % width, s.y % height, s.r, 0, Math.PI * 2);
         ctx.fill();
       }
+    }
+
+    function drawSakuraPetal(p) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.angle);
+      const s = p.size;
+      const grad = ctx.createLinearGradient(0, -s, 0, s);
+      grad.addColorStop(0, `hsla(${p.hue}, 100%, 92%, ${p.alpha})`);
+      grad.addColorStop(0.55, `hsla(${p.hue}, 95%, 80%, ${p.alpha})`);
+      grad.addColorStop(1, `hsla(${p.hue - 6}, 85%, 68%, ${p.alpha * 0.9})`);
+      ctx.fillStyle = grad;
+
+      // Hình cánh hoa anh đào có khuyết nhỏ ở đầu
+      ctx.beginPath();
+      ctx.moveTo(0, s * 0.7);
+      ctx.bezierCurveTo(-s * 0.95, s * 0.2, -s * 0.85, -s * 0.95, -s * 0.16, -s * 0.85);
+      ctx.lineTo(0, -s * 0.55);
+      ctx.lineTo(s * 0.16, -s * 0.85);
+      ctx.bezierCurveTo(s * 0.85, -s * 0.95, s * 0.95, s * 0.2, 0, s * 0.7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function updateAndDrawPetals(elapsed, layer) {
+      for (const p of petals) {
+        if (layer === "back" && p.size >= 10) continue;
+        if (layer === "front" && p.size < 10) continue;
+
+        p.x += p.vx + Math.sin(elapsed * p.swayFreq + p.phase) * p.swayAmp;
+        p.y += p.vy;
+        p.angle += p.spin;
+
+        if (p.y > height + 30 || p.x < -80) {
+          Object.assign(p, createPetal(false));
+          p.x = Math.random() * (width + 180);
+        }
+        drawSakuraPetal(p);
+      }
+    }
+
+    // Vẽ kiếm sĩ Samurai chi tiết đang đứng tạo dáng cầm katana bên trái
+    function drawSamurai(elapsed) {
+      const isMobile = width < 640;
+      const scale = Math.min(width / 1280, height / 720, 1.15) * (isMobile ? 0.62 : 1.02);
+      const baseX = isMobile ? Math.max(98, width * 0.24) : width * 0.25;
+      const baseY = height * 0.78;
+      const breathe = Math.sin(elapsed * 2.0) * 2.2;
+      const wind = Math.sin(elapsed * 3.1) * 14;
+      const wind2 = Math.cos(elapsed * 2.4) * 10;
+
+      ctx.save();
+      ctx.translate(baseX, baseY);
+      ctx.scale(scale, scale);
+
+      // 1. Vầng trăng đỏ rực phía sau Samurai
+      const moonY = -235;
+      const moonGlow = ctx.createRadialGradient(0, moonY, 60, 0, moonY, 225);
+      moonGlow.addColorStop(0, "rgba(255, 85, 115, 0.42)");
+      moonGlow.addColorStop(0.55, "rgba(210, 45, 80, 0.16)");
+      moonGlow.addColorStop(1, "rgba(20, 5, 18, 0)");
+      ctx.fillStyle = moonGlow;
+      ctx.beginPath();
+      ctx.arc(0, moonY, 225, 0, Math.PI * 2);
+      ctx.fill();
+
+      const moonGrad = ctx.createLinearGradient(0, moonY - 125, 0, moonY + 125);
+      moonGrad.addColorStop(0, "#ff8aa0");
+      moonGrad.addColorStop(0.55, "#e6395a");
+      moonGrad.addColorStop(1, "#8f1832");
+      ctx.fillStyle = moonGrad;
+      ctx.beginPath();
+      ctx.arc(0, moonY, 122, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2. Mặt đất / bệ đá tối giản dưới chân
+      const groundGrad = ctx.createRadialGradient(0, 12, 10, 0, 12, 165);
+      groundGrad.addColorStop(0, "rgba(255, 120, 155, 0.25)");
+      groundGrad.addColorStop(1, "rgba(5, 5, 12, 0)");
+      ctx.fillStyle = groundGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, 12, 165, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 3. Khăn choàng dài bay trong gió phía sau
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(-18, -238 + breathe);
+      ctx.bezierCurveTo(-90, -255 + wind * 0.4, -150, -205 + wind, -210, -170 + wind * 1.2);
+      ctx.bezierCurveTo(-155, -185 + wind2, -95, -215 + wind * 0.3, -14, -220 + breathe);
+      ctx.closePath();
+      const scarfGrad = ctx.createLinearGradient(-210, -220, -14, -220);
+      scarfGrad.addColorStop(0, "rgba(255, 75, 105, 0.18)");
+      scarfGrad.addColorStop(0.55, "#d6284a");
+      scarfGrad.addColorStop(1, "#9b1330");
+      ctx.fillStyle = scarfGrad;
+      ctx.fill();
+      ctx.restore();
+
+      // 4. Áo choàng haori tung bay phía sau lưng
+      ctx.fillStyle = "#120d1a";
+      ctx.beginPath();
+      ctx.moveTo(-36, -210 + breathe);
+      ctx.quadraticCurveTo(-98, -110, -125 - wind * 0.6, -2);
+      ctx.lineTo(-42, -8);
+      ctx.lineTo(28, -4);
+      ctx.lineTo(68 + wind * 0.3, -10);
+      ctx.quadraticCurveTo(56, -125, 36, -210 + breathe);
+      ctx.closePath();
+      ctx.fill();
+
+      // 5. Chân & quần hakama rộng đứng thế vững chãi
+      ctx.fillStyle = "#0e0a16";
+      // Chân trái
+      ctx.beginPath();
+      ctx.moveTo(-34, -115);
+      ctx.lineTo(-56, -10);
+      ctx.lineTo(-14, -10);
+      ctx.lineTo(-6, -108);
+      ctx.closePath();
+      ctx.fill();
+      // Chân phải
+      ctx.beginPath();
+      ctx.moveTo(6, -108);
+      ctx.lineTo(20, -10);
+      ctx.lineTo(64, -10);
+      ctx.lineTo(36, -115);
+      ctx.closePath();
+      ctx.fill();
+
+      // Dải giáp ống chân (suneate) & viền sáng nhẹ
+      ctx.strokeStyle = "rgba(255, 145, 175, 0.35)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-50, -32); ctx.lineTo(-22, -32);
+      ctx.moveTo(26, -32); ctx.lineTo(56, -32);
+      ctx.stroke();
+
+      // Giày waraji
+      ctx.fillStyle = "#1b1426";
+      ctx.fillRect(-62, -10, 44, 10);
+      ctx.fillRect(22, -10, 46, 10);
+
+      // 6. Thân áo giáp (do) & thắt lưng obi đỏ
+      ctx.fillStyle = "#181124";
+      ctx.beginPath();
+      ctx.moveTo(-40, -218 + breathe);
+      ctx.lineTo(40, -218 + breathe);
+      ctx.lineTo(34, -115);
+      ctx.lineTo(-34, -115);
+      ctx.closePath();
+      ctx.fill();
+
+      // Đường vân các mảnh giáp ngực
+      ctx.strokeStyle = "rgba(255, 160, 185, 0.28)";
+      ctx.lineWidth = 2;
+      for (let y = -196; y <= -136; y += 16) {
+        ctx.beginPath();
+        ctx.moveTo(-34, y + breathe);
+        ctx.quadraticCurveTo(0, y + 6 + breathe, 34, y + breathe);
+        ctx.stroke();
+      }
+
+      // Thắt lưng obi đỏ thẫm
+      ctx.fillStyle = "#b81d3d";
+      ctx.fillRect(-37, -128, 74, 18);
+      ctx.strokeStyle = "#ff85a2";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-37, -128, 74, 18);
+
+      // 7. Giáp vai (sode) nhiều lớp hai bên
+      function drawSode(side) {
+        ctx.save();
+        ctx.translate(side * 44, -215 + breathe);
+        ctx.rotate(side * 0.28);
+        ctx.fillStyle = "#1d142b";
+        ctx.strokeStyle = "rgba(255, 140, 175, 0.45)";
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath();
+          ctx.roundRect(-22, i * 14, 44, 13, 3);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      drawSode(-1);
+      drawSode(1);
+
+      // 8. Thanh kiếm katana sắc bén cầm chéo tạo dáng cực ngầu
+      ctx.save();
+      ctx.translate(-8, -142 + breathe);
+      ctx.rotate(-0.56);
+
+      // Lưỡi kiếm ánh thép phản sáng
+      ctx.save();
+      ctx.shadowColor = "rgba(255, 195, 220, 0.9)";
+      ctx.shadowBlur = 14;
+      const bladeGrad = ctx.createLinearGradient(0, -4, 245, 4);
+      bladeGrad.addColorStop(0, "#ffffff");
+      bladeGrad.addColorStop(0.55, "#dfe8f5");
+      bladeGrad.addColorStop(1, "#ffebf2");
+      ctx.fillStyle = bladeGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, -3.5);
+      ctx.lineTo(232, -2.5);
+      ctx.quadraticCurveTo(250, -1, 258, -8); // Mũi kiếm cong kissaki
+      ctx.lineTo(236, 3.5);
+      ctx.lineTo(0, 4.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Chớp sáng lướt dọc lưỡi kiếm
+      const glintPos = ((elapsed * 130) % 300) - 20;
+      if (glintPos >= 0 && glintPos <= 240) {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+        ctx.beginPath();
+        ctx.ellipse(glintPos, 0, 14, 2.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Chắn kiếm (tsuba) vàng đồng
+      ctx.fillStyle = "#e2b15b";
+      ctx.fillRect(-5, -14, 6, 28);
+
+      // Chuôi kiếm (tsuka) quấn dây đỏ
+      ctx.fillStyle = "#191124";
+      ctx.fillRect(-66, -5, 61, 10);
+      ctx.strokeStyle = "#e6395a";
+      ctx.lineWidth = 2;
+      for (let x = -60; x <= -12; x += 10) {
+        ctx.beginPath();
+        ctx.moveTo(x, -5);
+        ctx.lineTo(x + 5, 5);
+        ctx.moveTo(x + 5, -5);
+        ctx.lineTo(x, 5);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 9. Đầu & Nón rơm Samurai (kasa) đặc trưng
+      ctx.fillStyle = "#0f0a17";
+      ctx.beginPath();
+      ctx.arc(0, -248 + breathe, 20, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ánh mắt sáng nhẹ dưới vành nón
+      ctx.fillStyle = "#ffccd9";
+      ctx.fillRect(-8, -249 + breathe, 5, 2.2);
+      ctx.fillRect(3, -249 + breathe, 5, 2.2);
+
+      // Nón lá rộng (kasa) có ánh sáng hồng viền trên
+      const hatGrad = ctx.createLinearGradient(0, -308 + breathe, 0, -244 + breathe);
+      hatGrad.addColorStop(0, "#3b233a");
+      hatGrad.addColorStop(0.65, "#191024");
+      hatGrad.addColorStop(1, "#0d0814");
+      ctx.fillStyle = hatGrad;
+      ctx.beginPath();
+      ctx.moveTo(-98, -248 + breathe);
+      ctx.quadraticCurveTo(0, -318 + breathe, 98, -248 + breathe);
+      ctx.quadraticCurveTo(0, -238 + breathe, -98, -248 + breathe);
+      ctx.closePath();
+      ctx.fill();
+
+      // Viền sáng trăng hắt lên đỉnh nón
+      ctx.strokeStyle = "rgba(255, 165, 190, 0.72)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-92, -249 + breathe);
+      ctx.quadraticCurveTo(0, -316 + breathe, 92, -249 + breathe);
+      ctx.stroke();
+
+      ctx.restore();
     }
 
     function drawLyrics(dt, elapsed) {
       const isMobile = width < 640;
-      const lyricX = isMobile ? Math.max(175, width * 0.40) : width * 0.52;
+      const lyricX = isMobile ? Math.max(175, width * 0.40) : width * 0.50;
       const lineSpacing = isMobile ? 44 : 58;
       const targetY = height / 2 - currentIdx * lineSpacing;
       scrollY += (targetY - scrollY) * Math.min(1, dt * 8.5);
@@ -364,16 +498,16 @@
           ctx.translate(lyricX, y);
           ctx.scale(pulse, pulse);
           ctx.font = `bold ${activeSize}px 'Segoe UI', Arial, sans-serif`;
-          ctx.shadowColor = "rgba(75, 180, 255, 0.9)";
+          ctx.shadowColor = "rgba(255, 115, 155, 0.9)";
           ctx.shadowBlur = 16;
-          ctx.fillStyle = "#ffffff";
+          ctx.fillStyle = "#fff5f8";
           ctx.fillText(line, 0, 0);
           ctx.restore();
         } else {
           const dist = Math.abs(i - currentIdx);
-          const alpha = Math.max(0.14, 0.68 - dist * 0.16);
+          const alpha = Math.max(0.16, 0.7 - dist * 0.16);
           ctx.font = `${normalSize}px 'Segoe UI', Arial, sans-serif`;
-          ctx.fillStyle = `rgba(180, 205, 235, ${alpha.toFixed(3)})`;
+          ctx.fillStyle = `rgba(235, 200, 215, ${alpha.toFixed(3)})`;
           ctx.fillText(line, lyricX, y);
         }
       });
@@ -397,8 +531,10 @@
       }
 
       drawBackground(elapsed);
-      drawAngelWing(elapsed);
+      updateAndDrawPetals(elapsed, "back");
+      drawSamurai(elapsed);
       drawLyrics(dt, elapsed);
+      updateAndDrawPetals(elapsed, "front");
 
       requestAnimationFrame(animate);
     }
