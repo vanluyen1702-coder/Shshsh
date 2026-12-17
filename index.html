@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>id 3107 - Particle & Lyrics Visualizer</title>
+  <title>id 3107 - Angel Wing & Lyrics Visualizer</title>
   <style>
     * {
       margin: 0;
@@ -12,7 +12,7 @@
     }
 
     body {
-      background: #050810;
+      background: #03060d;
       color: #e6f2ff;
       font-family: "Segoe UI", Arial, sans-serif;
       overflow: hidden;
@@ -73,7 +73,7 @@
     <span>Nhấn <b>SPACE</b> chuyển lời · <b>↑ / ↓</b> lùi/tiến</span>
     <button id="prevBtn" title="Câu trước">↑</button>
     <button id="nextBtn" title="Câu tiếp">↓</button>
-    <button id="autoBtn">Tự động: Bật</button>
+    <button id="autoBtn" class="active">Tự động: Bật</button>
   </div>
 
   <script>
@@ -90,7 +90,6 @@
     window.addEventListener("resize", () => {
       width = canvas.width = window.innerWidth;
       height = canvas.height = window.innerHeight;
-      initWing();
     });
 
     // Lời bài hát id 3107
@@ -151,65 +150,174 @@
       autoBtn.classList.toggle("active", autoPlay);
     });
 
-    // 300 hạt nền lấp lánh
-    const NUM_BG = 300;
-    const bgParticles = Array.from({ length: NUM_BG }, () => ({
+    // 300 hạt nền lấp lánh như bầu trời sao
+    const bgParticles = Array.from({ length: 300 }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 0.9 + Math.random() * 1.8,
-      vx: -0.35 + Math.random() * 0.25,
-      vy: -0.12 + Math.random() * 0.24,
+      r: 0.7 + Math.random() * 1.9,
+      vx: -0.25 + Math.random() * 0.15,
+      vy: -0.1 + Math.random() * 0.2,
       phase: Math.random() * Math.PI * 2,
     }));
 
-    function gauss(mean = 0, std = 1) {
-      let u = 0, v = 0;
-      while (u === 0) u = Math.random();
-      while (v === 0) v = Math.random();
-      return mean + std * Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    // Các hạt sáng bay tỏa quanh đôi cánh
+    const wingSparkles = Array.from({ length: 140 }, () => ({
+      ox: (Math.random() - 0.5) * 340,
+      oy: (Math.random() - 0.5) * 200,
+      r: 1 + Math.random() * 2.4,
+      speed: 0.8 + Math.random() * 1.8,
+      phase: Math.random() * Math.PI * 2,
+      driftX: (Math.random() - 0.5) * 12,
+      driftY: (Math.random() - 0.5) * 12,
+    }));
+
+    // Hàm vẽ một chiếc lông vũ thuôn nhọn phát sáng
+    function drawFeather(x, y, length, widthF, angle, fillStyle, glowBlur = 14) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(
+        length * 0.25, -widthF,
+        length * 0.78, -widthF * 0.65,
+        length, 0
+      );
+      ctx.bezierCurveTo(
+        length * 0.78, widthF * 0.65,
+        length * 0.25, widthF,
+        0, 0
+      );
+      ctx.closePath();
+      ctx.shadowColor = "#3aa8ff";
+      ctx.shadowBlur = glowBlur;
+      ctx.fillStyle = fillStyle;
+      ctx.fill();
+      ctx.restore();
     }
 
-    // Các hạt tạo hình cánh bên trái
-    let wingDots = [];
-    let wingCx = 0;
-    let wingCy = 0;
-    let wingScale = 1;
+    // Vẽ đôi cánh thiên thần phát sáng giống trong video
+    function drawAngelWing(elapsed) {
+      const isMobile = width < 640;
+      const scale = Math.min(width / 1280, height / 720, 1.15) * (isMobile ? 0.65 : 1.0);
+      const cx = isMobile ? Math.max(105, width * 0.24) : width * 0.26;
+      const baseY = height * 0.52;
+      // Chuyển động lơ lửng lên xuống nhịp nhàng
+      const bobY = Math.sin(elapsed * 2.1) * (isMobile ? 16 : 24);
+      const flap = Math.sin(elapsed * 2.1 - 0.4) * 0.05;
+      const cy = baseY + bobY;
 
-    function initWing() {
-      wingScale = Math.min(width / 1280, height / 720, 1.15);
-      // Đặt cụm cánh gọn gàng bên trái để không đè lên lời nhạc trên màn hình dọc lẫn ngang
-      wingCx = Math.max(95, Math.min(width * 0.22, 340));
-      wingCy = height * 0.52;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
 
-      const localSpreadScale = width < 640 ? 0.58 : 1.0;
+      // 1. Vầng hào quang xanh dương lớn tỏa phía sau cánh
+      const aura = ctx.createRadialGradient(-10, -10, 20, -10, -10, 250);
+      aura.addColorStop(0, "rgba(180, 235, 255, 0.55)");
+      aura.addColorStop(0.32, "rgba(65, 165, 255, 0.35)");
+      aura.addColorStop(0.65, "rgba(25, 110, 240, 0.14)");
+      aura.addColorStop(1, "rgba(5, 20, 60, 0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(-10, -10, 250, 0, Math.PI * 2);
+      ctx.fill();
 
-      wingDots = Array.from({ length: 480 }, () => {
-        const u = Math.random();
-        const angle = -0.9 + u * 1.55;
-        const spread =
-          (Math.pow(Math.sin(u * Math.PI), 0.7) * 220 * wingScale + gauss(0, 14 * wingScale)) *
-          localSpreadScale;
-        const bx = wingCx - Math.cos(angle) * spread * 0.78 + gauss(0, 9 * wingScale * localSpreadScale);
-        const by =
-          wingCy -
-          Math.sin(angle) * spread * 0.88 +
-          u * 68 * wingScale * localSpreadScale +
-          gauss(0, 9 * wingScale * localSpreadScale);
+      // 2. Lớp lông vũ dài phía sau (màu xanh lam phát sáng)
+      ctx.save();
+      ctx.rotate(-0.18 + flap);
 
-        return {
-          bx,
-          by,
-          u,
-          size: (1.5 + Math.random() * 2.5) * wingScale * (width < 640 ? 0.8 : 1),
-          phase: Math.random() * Math.PI * 2,
-          speed: 1.5 + Math.random() * 2.1,
-        };
-      });
+      const outerFeathers = [
+        { x: -18, y: -32, len: 185, w: 28, ang: -0.58 },
+        { x: -10, y: -22, len: 198, w: 28, ang: -0.40 },
+        { x: 0,   y: -10, len: 190, w: 26, ang: -0.22 },
+        { x: 8,   y: 2,   len: 175, w: 24, ang: -0.04 },
+        { x: 10,  y: 14,  len: 155, w: 22, ang: 0.16 },
+        { x: 5,   y: 26,  len: 132, w: 20, ang: 0.36 },
+        { x: -6,  y: 36,  len: 108, w: 18, ang: 0.58 },
+        { x: -18, y: 42,  len: 86,  w: 16, ang: 0.80 },
+      ];
+
+      // Cánh phải lớn
+      for (const f of outerFeathers) {
+        drawFeather(f.x, f.y, f.len, f.w, f.ang, "rgba(75, 178, 255, 0.72)", 26);
+      }
+
+      // Nhánh cánh trái (tạo cảm giác đôi cánh xòe nhẹ)
+      ctx.save();
+      ctx.scale(-0.72, 0.78);
+      ctx.translate(22, -6);
+      for (let i = 0; i < 6; i++) {
+        const f = outerFeathers[i];
+        drawFeather(f.x, f.y, f.len * 0.9, f.w * 0.9, f.ang + 0.12, "rgba(70, 170, 255, 0.6)", 22);
+      }
+      ctx.restore();
+
+      // 3. Lớp lông vũ giữa (trắng xanh rực rỡ)
+      const midFeathers = [
+        { x: -14, y: -24, len: 152, w: 24, ang: -0.52 },
+        { x: -6,  y: -14, len: 164, w: 24, ang: -0.34 },
+        { x: 2,   y: -2,  len: 155, w: 22, ang: -0.14 },
+        { x: 6,   y: 10,  len: 136, w: 20, ang: 0.08 },
+        { x: 2,   y: 22,  len: 112, w: 18, ang: 0.30 },
+        { x: -10, y: 30,  len: 88,  w: 15, ang: 0.54 },
+      ];
+      for (const f of midFeathers) {
+        drawFeather(f.x, f.y, f.len, f.w, f.ang, "rgba(205, 240, 255, 0.92)", 18);
+      }
+
+      // 4. Lõi cánh trắng sáng nhất phía trên cùng
+      const coreFeathers = [
+        { x: -24, y: -20, len: 120, w: 25, ang: -0.46 },
+        { x: -12, y: -10, len: 126, w: 24, ang: -0.24 },
+        { x: -2,  y: 2,   len: 112, w: 22, ang: -0.02 },
+        { x: -6,  y: 12,  len: 92,  w: 20, ang: 0.22 },
+      ];
+      for (const f of coreFeathers) {
+        drawFeather(f.x, f.y, f.len, f.w, f.ang, "rgba(255, 255, 255, 0.96)", 20);
+      }
+
+      // Nhánh lõi bên trái
+      ctx.save();
+      ctx.scale(-0.62, 0.68);
+      ctx.translate(22, -6);
+      for (const f of coreFeathers) {
+        drawFeather(f.x, f.y, f.len * 0.85, f.w * 0.9, f.ang + 0.1, "rgba(240, 250, 255, 0.9)", 16);
+      }
+      ctx.restore();
+
+      ctx.restore();
+
+      // 5. Chữ cách điệu "3107" phát sáng xanh nhẹ nằm trên thân cánh
+      ctx.save();
+      ctx.font = "italic bold 46px 'Georgia', serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.shadowColor = "rgba(30, 130, 255, 0.95)";
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = "rgba(235, 248, 255, 0.95)";
+      ctx.fillText("3107", 8, 8);
+      ctx.restore();
+
+      // 6. Các hạt sáng lấp lánh bay quanh đôi cánh
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (const s of wingSparkles) {
+        const wave = Math.sin(elapsed * s.speed + s.phase);
+        const alpha = Math.max(0, 0.25 + 0.75 * wave);
+        const x = s.ox + Math.cos(elapsed * 0.7 + s.phase) * s.driftX;
+        const y = s.oy + Math.sin(elapsed * 0.8 + s.phase) * s.driftY;
+        ctx.fillStyle = `rgba(180, 232, 255, ${(alpha * 0.85).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(x, y, s.r * (0.7 + 0.4 * wave), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.restore();
     }
-    initWing();
 
     function drawBackground(elapsed) {
-      ctx.fillStyle = "#050810";
+      ctx.fillStyle = "#03060d";
       ctx.fillRect(0, 0, width, height);
 
       for (const p of bgParticles) {
@@ -220,74 +328,18 @@
         if (p.y < 0) p.y = height;
         if (p.y > height) p.y = 0;
 
-        const twinkle = 0.4 + 0.6 * Math.sin(elapsed * 2.5 + p.phase);
-        ctx.fillStyle = `rgba(210, 232, 255, ${(0.82 * twinkle).toFixed(3)})`;
+        const twinkle = 0.35 + 0.65 * Math.sin(elapsed * 2.4 + p.phase);
+        ctx.fillStyle = `rgba(215, 236, 255, ${(0.85 * twinkle).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    function drawWing(elapsed) {
-      // Chuyển động lên xuống nhịp nhàng của cả chiếc cánh giống trên video
-      const bobOffset = Math.sin(elapsed * 2.2) * (width < 640 ? 18 : 26);
-      const currentCy = wingCy + bobOffset;
-      const auraRadius = (width < 640 ? 130 : 230) * wingScale;
-
-      // Vầng sáng xanh tỏa nhẹ đi theo cánh
-      const grad = ctx.createRadialGradient(
-        wingCx - 15,
-        currentCy,
-        8,
-        wingCx - 15,
-        currentCy,
-        auraRadius
-      );
-      grad.addColorStop(0, "rgba(65, 165, 255, 0.30)");
-      grad.addColorStop(0.5, "rgba(35, 130, 255, 0.13)");
-      grad.addColorStop(1, "rgba(10, 30, 80, 0)");
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(wingCx - 15, currentCy, auraRadius, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Hạt tạo cánh (vỗ/lượn sóng nhẹ kết hợp chuyển động lên xuống)
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      for (const d of wingDots) {
-        const wave = Math.sin(elapsed * d.speed + d.phase);
-        // Độ vỗ cánh tăng nhẹ về phía đầu cánh (u nhỏ)
-        const flapLift = Math.sin(elapsed * 2.2 - (1 - d.u) * 0.9) * (width < 640 ? 6 : 10);
-        const x = d.bx + wave * 3.0;
-        const y = d.by + bobOffset + flapLift + Math.cos(elapsed * d.speed + d.phase) * 2.8;
-        const alpha = Math.max(0.24, Math.min(1, 0.7 + 0.3 * wave));
-
-        ctx.fillStyle =
-          wave > 0.15
-            ? `rgba(170, 228, 255, ${alpha.toFixed(3)})`
-            : `rgba(65, 165, 255, ${alpha.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(x, y, d.size, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-
-      // Chữ 3107 di chuyển cùng nhịp lên xuống của cánh
-      ctx.save();
-      const fontSize = Math.max(24, Math.round((width < 640 ? 28 : 46) * wingScale));
-      ctx.font = `bold ${fontSize}px 'Segoe UI', Arial, sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.shadowColor = "rgba(80, 185, 255, 0.9)";
-      ctx.shadowBlur = 18;
-      ctx.fillStyle = "#eaf6ff";
-      ctx.fillText("3107", wingCx - (width < 640 ? 4 : 12), currentCy + (width < 640 ? 6 : 12));
-      ctx.restore();
-    }
-
     function drawLyrics(dt, elapsed) {
-      const lyricX = width < 640 ? Math.max(165, width * 0.38) : width * 0.5;
-      const lineSpacing = width < 640 ? 46 : 58;
+      const isMobile = width < 640;
+      const lyricX = isMobile ? Math.max(175, width * 0.40) : width * 0.52;
+      const lineSpacing = isMobile ? 44 : 58;
       const targetY = height / 2 - currentIdx * lineSpacing;
       scrollY += (targetY - scrollY) * Math.min(1, dt * 8.5);
 
@@ -299,8 +351,8 @@
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
 
-      const activeSize = width < 640 ? 20 : 32;
-      const normalSize = width < 640 ? 15 : 24;
+      const activeSize = isMobile ? 19 : 31;
+      const normalSize = isMobile ? 14 : 23;
 
       LYRICS.forEach((line, i) => {
         const y = scrollY + i * lineSpacing;
@@ -345,7 +397,7 @@
       }
 
       drawBackground(elapsed);
-      drawWing(elapsed);
+      drawAngelWing(elapsed);
       drawLyrics(dt, elapsed);
 
       requestAnimationFrame(animate);
